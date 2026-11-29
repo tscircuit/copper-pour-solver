@@ -14,6 +14,7 @@ import {
   offsetPolygon,
   subtractCrossSectionBlockers,
 } from "./manifold-geometry-adapter"
+import { getPolygonThermalReliefCenter } from "./get-polygon-thermal-relief-center"
 import {
   boxToPolygon,
   circleToPolygon,
@@ -40,24 +41,9 @@ const getPadCenter = (pad: SupportedThermalReliefPad): Point => {
     }
   }
   if (pad.shape === "polygon") {
-    const bounds = pad.points.reduce(
-      (acc, point) => ({
-        minX: Math.min(acc.minX, point.x),
-        minY: Math.min(acc.minY, point.y),
-        maxX: Math.max(acc.maxX, point.x),
-        maxY: Math.max(acc.maxY, point.y),
-      }),
-      {
-        minX: Number.POSITIVE_INFINITY,
-        minY: Number.POSITIVE_INFINITY,
-        maxX: Number.NEGATIVE_INFINITY,
-        maxY: Number.NEGATIVE_INFINITY,
-      },
+    return getPolygonThermalReliefCenter(
+      normalizeRing(pad.points, "generateThermalReliefClearances.polygonPad"),
     )
-    return {
-      x: (bounds.minX + bounds.maxX) / 2,
-      y: (bounds.minY + bounds.maxY) / 2,
-    }
   }
   return { x: pad.x, y: pad.y }
 }
@@ -175,22 +161,61 @@ export const generateThermalReliefClearances = (
     ) + thermal_relief_spoke_width
   const baseRotation = (getPadRotation(pad) * Math.PI) / 180
   const spokes: PolygonRing[] = []
+  const clearanceSection = crossSectionFromPolygons(clearancePolygons)
+  const clearanceRings =
+    pad.shape === "polygon"
+      ? crossSectionToCopperPourIslands(clearanceSection).flatMap((island) => [
+          island.outerRing,
+          ...island.innerRings,
+        ])
+      : []
 
   for (let i = 0; i < thermal_relief_spoke_count; i++) {
     const angle = baseRotation + (i / thermal_relief_spoke_count) * Math.PI * 2
+    const dirX = Math.cos(angle)
+    const dirY = Math.sin(angle)
+    let rayLength = spokeLength
+    if (clearanceRings.length > 0) {
+      const rayHits: number[] = []
+      for (const ring of clearanceRings) {
+        for (let ei = 0; ei < ring.length; ei++) {
+          const a = ring[ei]
+          const b = ring[(ei + 1) % ring.length]
+          if (!a || !b) continue
+          const ex = b.x - a.x
+          const ey = b.y - a.y
+          const denom = dirX * ey - dirY * ex
+          if (Math.abs(denom) <= 1e-12) continue
+          const rx = a.x - center.x
+          const ry = a.y - center.y
+          const rayT = (rx * ey - ry * ex) / denom
+          const edgeU = (rx * dirY - ry * dirX) / denom
+          if (rayT > 1e-6 && edgeU >= -1e-9 && edgeU <= 1 + 1e-9) {
+            rayHits.push(rayT)
+          }
+        }
+      }
+      rayHits.sort((a, b) => a - b)
+      const firstHit = rayHits[0]
+      const secondHit = rayHits.find(
+        (hit) => firstHit !== undefined && hit - firstHit > 1e-5,
+      )
+      if (firstHit !== undefined && secondHit !== undefined) {
+        rayLength = (firstHit + secondHit) / 2
+      }
+    }
     spokes.push(
       segmentToPolygon(
         center,
         {
-          x: center.x + Math.cos(angle) * spokeLength,
-          y: center.y + Math.sin(angle) * spokeLength,
+          x: center.x + dirX * rayLength,
+          y: center.y + dirY * rayLength,
         },
         thermal_relief_spoke_width,
       ),
     )
   }
 
-  const clearanceSection = crossSectionFromPolygons(clearancePolygons)
   const connectedCopperSection = crossSectionFromPolygons([
     ...padPolygons,
     ...spokes,
