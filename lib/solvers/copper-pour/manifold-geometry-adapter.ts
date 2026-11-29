@@ -91,7 +91,33 @@ export const offsetPolygon = (
     scaledPolygons,
     () => section.offset(scaledMargin, joinType, 2, 32),
   )
-  return fromScaledManifoldPolygons(offset.toPolygons())
+  if (offset.numContour() <= 1) {
+    return fromScaledManifoldPolygons(offset.toPolygons())
+  }
+  const rings: PolygonRing[] = []
+  const pending = offset.decompose()
+  while (pending.length > 0) {
+    const piece = pending.pop()
+    if (!piece || piece.isEmpty()) continue
+    const pieceRings = fromScaledManifoldPolygons(piece.toPolygons())
+    const hole = pieceRings.find((ring) => signedArea(ring) < 0)
+    if (!hole) {
+      rings.push(...pieceRings)
+      continue
+    }
+    const xs = hole.map((point) => point.x * MANIFOLD_GEOMETRY_SCALE)
+    const midX = (Math.min(...xs) + Math.max(...xs)) / 2
+    const { min, max } = piece.bounds()
+    const leftHalf = CrossSection.square([
+      midX - min[0],
+      max[1] - min[1],
+    ]).translate(min)
+    pending.push(
+      ...piece.intersect(leftHalf).decompose(),
+      ...piece.subtract(leftHalf).decompose(),
+    )
+  }
+  return rings
 }
 
 export const offsetCrossSection = (
