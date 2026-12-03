@@ -1,4 +1,5 @@
 import { taperedTraceToPolygon } from "./tapered-trace-to-polygon"
+import type { PcbKeepoutOutline } from "circuit-json"
 import type { Point } from "@tscircuit/math-utils"
 import type {
   InputCircularPad,
@@ -42,11 +43,31 @@ const isOvalPad = (pad: InputPad): pad is InputOvalPad => pad.shape === "oval"
 const isPolygonPad = (pad: InputPad): pad is InputPolygonPad =>
   pad.shape === "polygon"
 
+const addStroke = (
+  polygons: PolygonRing[],
+  {
+    points,
+    width,
+    roundEnd,
+  }: {
+    points: Point[]
+    width: number
+    roundEnd: (point: Point, radius: number) => PolygonRing
+  },
+) => {
+  for (const point of points) polygons.push(roundEnd(point, width / 2))
+  for (let i = 1; i < points.length; i++) {
+    const segment = segmentToPolygon(points[i - 1]!, points[i]!, width)
+    if (segment.length) polygons.push(segment)
+  }
+}
+
 export const processObstaclesForPour = (
   pads: InputPad[],
   // undefined includes every pad, used to protect same-net copper from hatch openings.
   pourConnectivityKey: string | undefined,
-  margins: {
+  options: {
+    outlineKeepouts?: PcbKeepoutOutline[]
     padMargin: number
     traceMargin: number
     board_edge_margin?: number
@@ -67,7 +88,7 @@ export const processObstaclesForPour = (
     use_thermal_reliefs,
     thermal_relief_spoke_width,
     thermal_relief_spoke_count,
-  } = margins
+  } = options
 
   if (
     boardOutline &&
@@ -121,6 +142,13 @@ export const processObstaclesForPour = (
   }
 
   const boardEdgePolygonCount = polygonsToSubtract.length
+  for (const keepout of options.outlineKeepouts ?? []) {
+    addStroke(polygonsToSubtract, {
+      points: keepout.outline,
+      width: keepout.stroke_width,
+      roundEnd: circumscribedCircleToPolygon,
+    })
+  }
   for (const pad of pads) {
     const isOnNet = pad.connectivityKey === pourConnectivityKey
 
@@ -248,26 +276,11 @@ export const processObstaclesForPour = (
     }
 
     if (isTracePad(pad)) {
-      const width = pad.width + 2 * getMargin(traceMargin)
-      const roundEnd = isKeepout
-        ? circumscribedCircleToPolygon
-        : circleToPolygon
-      for (const point of pad.segments) {
-        polygonsToSubtract.push(roundEnd(point, width / 2))
-      }
-
-      // Add rectangles for each segment
-      for (let i = 0; i < pad.segments.length - 1; i++) {
-        const p1 = pad.segments[i]
-        const p2 = pad.segments[i + 1]
-
-        if (!p1 || !p2) continue
-
-        const segmentPolygon = segmentToPolygon(p1, p2, width)
-        if (segmentPolygon.length > 0) {
-          polygonsToSubtract.push(segmentPolygon)
-        }
-      }
+      addStroke(polygonsToSubtract, {
+        points: pad.segments,
+        width: pad.width + 2 * traceMargin,
+        roundEnd: circleToPolygon,
+      })
     }
   }
 

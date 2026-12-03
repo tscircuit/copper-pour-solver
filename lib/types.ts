@@ -1,5 +1,5 @@
 import type { Bounds, Point } from "@tscircuit/math-utils"
-import type { BRepShape } from "circuit-json"
+import type { BRepShape, PcbKeepoutOutline } from "circuit-json"
 
 export interface InputPourRegion {
   shape: "rect"
@@ -16,6 +16,8 @@ export interface InputPourRegion {
    */
   boardOutline?: Point[]
   outline?: Point[]
+  /** Non-electrical strokes excluded from this layer’s copper pour. */
+  outlineKeepouts?: PcbKeepoutOutline[]
   connectivityKey: string
   /** Use a 45-degree mesh; defaults to 0.25mm copper width and 1mm pitch. */
   crosshatch?: boolean

@@ -68,7 +68,7 @@ export class CopperPourPipelineSolver extends BasePipelineSolver<InputProblem> {
       const { polygonsToSubtract, obstaclePolygons } = processObstaclesForPour(
         padsForLayer,
         region.connectivityKey,
-        pourMargins,
+        { ...pourMargins, outlineKeepouts: region.outlineKeepouts },
         marginOutline,
       )
 
