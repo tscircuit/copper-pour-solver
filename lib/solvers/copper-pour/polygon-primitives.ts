@@ -17,6 +17,12 @@ export const circleToPolygon = (
   return points
 }
 
+// Make the sides tangent to the requested circle so no chord cuts into it.
+export const circumscribedCircleToPolygon = (center: Point, radius: number) => {
+  const sides = 64
+  return circleToPolygon(center, radius / Math.cos(Math.PI / sides), sides)
+}
+
 export const ovalToPolygon = (
   center: Point,
   width: number,

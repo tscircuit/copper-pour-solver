@@ -2,6 +2,7 @@ import type {
   AnyCircuitElement,
   PCBKeepout,
   PcbBoard,
+  PcbKeepoutOutline,
   PcbPlatedHole,
   PcbSmtPad,
   PcbTrace,
@@ -93,6 +94,7 @@ export const convertCircuitJsonToInputProblem = (
   const { getSubcircuitConnectivityKeyForId } = subcircuitConnectivityMap
 
   const pads: InputPad[] = []
+  const outlineKeepouts: PcbKeepoutOutline[] = []
 
   for (const elm of circuitJson) {
     if (elm.type === "pcb_smtpad") {
@@ -388,7 +390,11 @@ export const convertCircuitJsonToInputProblem = (
       const keepout = elm as PCBKeepout
       if (!keepout.layers.includes(options.layer)) continue
 
-      if (keepout.shape === "rect") {
+      if (keepout.shape === "outline") {
+        if (!keepout.warning_only && keepout.stroke_width > 0) {
+          outlineKeepouts.push(keepout)
+        }
+      } else if (keepout.shape === "rect") {
         pads.push({
           shape: "rect",
           padId: keepout.pcb_keepout_id,
@@ -570,6 +576,7 @@ export const convertCircuitJsonToInputProblem = (
       boardEdgeOutline: options.board_edge_outline,
       boardOutline,
       outline,
+      ...(outlineKeepouts.length > 0 ? { outlineKeepouts } : {}),
       connectivityKey: pourConnectivityKey,
       crosshatch: options.crosshatch,
       crosshatchPitch: options.crosshatchPitch,
