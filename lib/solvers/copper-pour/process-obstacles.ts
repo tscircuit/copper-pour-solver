@@ -16,6 +16,7 @@ import { offsetPolygon } from "./manifold-geometry-adapter"
 import {
   boxToPolygon,
   circleToPolygon,
+  circumscribedCircleToPolygon,
   ovalToPolygon,
   pillToPolygon,
   rotatedBoxToPolygon,
@@ -247,11 +248,12 @@ export const processObstaclesForPour = (
     }
 
     if (isTracePad(pad)) {
-      // Add circles for each vertex
-      for (const segment of pad.segments) {
-        polygonsToSubtract.push(
-          circleToPolygon(segment, pad.width / 2 + traceMargin),
-        )
+      const width = pad.width + 2 * getMargin(traceMargin)
+      const roundEnd = isKeepout
+        ? circumscribedCircleToPolygon
+        : circleToPolygon
+      for (const point of pad.segments) {
+        polygonsToSubtract.push(roundEnd(point, width / 2))
       }
 
       // Add rectangles for each segment
@@ -261,11 +263,7 @@ export const processObstaclesForPour = (
 
         if (!p1 || !p2) continue
 
-        const segmentPolygon = segmentToPolygon(
-          p1,
-          p2,
-          pad.width + traceMargin * 2,
-        )
+        const segmentPolygon = segmentToPolygon(p1, p2, width)
         if (segmentPolygon.length > 0) {
           polygonsToSubtract.push(segmentPolygon)
         }

@@ -70,9 +70,9 @@ test("top copper around an open keepout and its round ends", async () => {
         openSide: hasCopper(-2, 0),
         outside: hasCopper(2.36, 0),
       }).toEqual({
-        stroke: true,
-        cap: true,
-        join: true,
+        stroke: false,
+        cap: false,
+        join: false,
         openSide: true,
         outside: true,
       })
