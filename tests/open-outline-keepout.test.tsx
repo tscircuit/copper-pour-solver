@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 import { Point } from "@flatten-js/core"
 import { getPourPolygon } from "@tscircuit/circuit-json-util"
 import { convertCircuitJsonToPcbSvg } from "circuit-to-svg"
+import { Fragment } from "react"
 import { Circuit } from "@tscircuit/core"
 import type { PcbKeepoutOutline } from "circuit-json"
 import { runSolverAndRenderToSvg } from "./utils/run-solver-and-render-to-svg"
@@ -27,14 +28,16 @@ test("top copper around an open keepout and its round ends", async () => {
     <board width={12} height={7} routingDisabled>
       <net name="GND" isGroundNet />
       {keepout.outline.slice(1).map((end, i) => (
-        <pcbnoteline
-          x1={keepout.outline[i]!.x}
-          y1={keepout.outline[i]!.y}
-          x2={end.x}
-          y2={end.y}
-          strokeWidth={0.025}
-          color="#ffffff"
-        />
+        <Fragment key={i}>
+          <pcbnoteline
+            x1={keepout.outline[i]!.x}
+            y1={keepout.outline[i]!.y}
+            x2={end.x}
+            y2={end.y}
+            strokeWidth={0.025}
+            color="#ffffff"
+          />
+        </Fragment>
       ))}
       <pcbnotetext
         text="White line marks the 0.6 mm keepout centerline"
