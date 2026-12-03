@@ -454,10 +454,24 @@ export const convertCircuitJsonToInputProblem = (
       }
 
       for (const [index, ri] of trace.route.entries()) {
+        if (ri.route_type !== "wire" || ri.layer !== options.layer) {
+          commitGroup()
+          continue
+        }
+
+        // A route can use the via itself as the adjacent wire endpoint.
+        const previous = trace.route[index - 1]
+        if (
+          previous?.route_type === "via" &&
+          previous.to_layer === ri.layer &&
+          (previous.x !== ri.x || previous.y !== ri.y)
+        ) {
+          currentSegmentGroup.push({ x: previous.x, y: previous.y })
+          currentWidth = ri.width
+        }
+
         const next = trace.route[index + 1]
         if (
-          ri.route_type === "wire" &&
-          ri.layer === options.layer &&
           ri.width_interpolation_mode &&
           ri.start_width !== undefined &&
           ri.end_width !== undefined &&
@@ -492,22 +506,20 @@ export const convertCircuitJsonToInputProblem = (
             continue
           }
         }
-        const isWireOnLayer =
-          ri.route_type === "wire" && ri.layer === options.layer
-        if (isWireOnLayer) {
-          const point = { x: ri.x, y: ri.y }
-
-          if (currentWidth === null) {
-            currentWidth = ri.width
-          } else if (ri.width !== currentWidth) {
-            currentSegmentGroup.push(point)
-            commitGroup()
-            currentWidth = ri.width
-          }
-
+        const point = { x: ri.x, y: ri.y }
+        if (currentWidth !== null && ri.width !== currentWidth) {
           currentSegmentGroup.push(point)
-        } else {
           commitGroup()
+        }
+        currentWidth = ri.width
+        currentSegmentGroup.push(point)
+
+        if (
+          next?.route_type === "via" &&
+          next.from_layer === ri.layer &&
+          (next.x !== ri.x || next.y !== ri.y)
+        ) {
+          currentSegmentGroup.push({ x: next.x, y: next.y })
         }
       }
       commitGroup()
