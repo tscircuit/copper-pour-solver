@@ -75,18 +75,48 @@ for (const layer of ["top", "bottom"] as const) {
       brep_shape: brep_shapes[0]!,
       covered_with_solder_mask: true,
     } as const
-    const svg = convertCircuitJsonToPcbSvg([...circuitJson, pour])
+    // Board coordinates in mm. Each wire is 0.4 mm wide and centered on y = 0.
+    const wire = new Polygon(
+      layer === "top" ? new Box(-4, -0.2, 0, 0.2) : new Box(0, -0.2, 4, 0.2),
+    )
+    const overlap = BooleanOperations.intersect(
+      getPourPolygon(pour),
+      wire,
+    ).area()
+    const svg = convertCircuitJsonToPcbSvg([
+      ...circuitJson,
+      pour,
+      {
+        type: "pcb_note_text",
+        pcb_note_text_id: "result",
+        text:
+          overlap > 0
+            ? "GND shorts the signal"
+            : "GND stays clear of the signal",
+        anchor_position: { x: 0, y: 2.2 },
+        anchor_alignment: "center",
+        font: "tscircuit2024",
+        font_size: 0.45,
+        color: "#ffffff",
+        layer,
+      },
+      {
+        type: "pcb_note_text",
+        pcb_note_text_id: "measurement",
+        text: `${layer} wire overlap = ${overlap.toFixed(3)} mm²`,
+        anchor_position: { x: 0, y: -2.1 },
+        anchor_alignment: "center",
+        font: "tscircuit2024",
+        font_size: 0.36,
+        color: "#ffffff",
+        layer,
+      },
+    ])
     await expect(svg).toMatchSvgSnapshot(
       import.meta.path,
       `compact-via-pour-${layer}`,
     )
 
-    // Board coordinates in mm. Each wire is 0.4 mm wide and centered on y = 0.
-    const wire = new Polygon(
-      layer === "top" ? new Box(-4, -0.2, 0, 0.2) : new Box(0, -0.2, 4, 0.2),
-    )
-    expect(BooleanOperations.intersect(getPourPolygon(pour), wire).area()).toBe(
-      0,
-    )
+    expect(overlap).toBe(0)
   })
 }
