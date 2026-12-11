@@ -294,6 +294,23 @@ export const convertCircuitJsonToInputProblem = (
         })
         continue
       }
+      if (hole.hole_shape === "square") {
+        // hole_diameter is the side length of a square hole
+        const halfSize = hole.hole_diameter / 2
+        pads.push({
+          shape: "rect",
+          padId: hole.pcb_hole_id,
+          layer: options.layer,
+          connectivityKey: `hole:${hole.pcb_hole_id}`,
+          bounds: {
+            minX: hole.x - halfSize,
+            minY: hole.y - halfSize,
+            maxX: hole.x + halfSize,
+            maxY: hole.y + halfSize,
+          },
+        })
+        continue
+      }
       if (hole.hole_shape === "pill" || hole.hole_shape === "rotated_pill") {
         let ccwRotation = 0
         if (hole.hole_shape === "rotated_pill") ccwRotation = hole.ccw_rotation
