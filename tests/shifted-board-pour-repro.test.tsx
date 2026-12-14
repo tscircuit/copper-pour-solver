@@ -52,6 +52,7 @@ test("converter aligns a shifted board's pour without an outline", async () => {
   const inputProblem = convertCircuitJsonToInputProblem(circuitJson, {
     layer: "top",
     source_net_name: "GND",
+    removeUnconnectedIslands: false,
     pad_margin: 0.2,
     trace_margin: 0.2,
   })
@@ -71,6 +72,7 @@ test("converter aligns a shifted board's pour without an outline", async () => {
     runSolverAndRenderToSvg(circuitJson, {
       layer: "top",
       net_name: "GND",
+      removeUnconnectedIslands: false,
       pad_margin: 0.2,
       trace_margin: 0.2,
     }),

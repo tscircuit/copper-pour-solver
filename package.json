@@ -51,6 +51,7 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "@tscircuit/manifold-2d": "^0.0.6"
+    "@tscircuit/manifold-2d": "^0.0.6",
+    "flatbush": "4.5.0"
   }
 }

@@ -13,6 +13,7 @@ import type { Point } from "@tscircuit/math-utils"
 
 interface PourOptions {
   layer: LayerRef
+  removeUnconnectedIslands?: boolean
   net_name: string
   pad_margin: number
   trace_margin: number

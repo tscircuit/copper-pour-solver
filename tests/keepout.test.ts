@@ -59,6 +59,7 @@ test("copper pours are clipped around keepouts on their layer", async () => {
   const inputProblem = convertCircuitJsonToInputProblem(circuitJson, {
     layer: "top",
     source_net_id: "source_net_gnd",
+    removeUnconnectedIslands: false,
     pad_margin: 0.2,
     trace_margin: 0.1,
   })
@@ -78,6 +79,7 @@ test("copper pours are clipped around keepouts on their layer", async () => {
   const svg = runSolverAndRenderToSvg(circuitJson, {
     layer: "top",
     net_name: "GND",
+    removeUnconnectedIslands: false,
     pad_margin: 0.2,
     trace_margin: 0.1,
   })

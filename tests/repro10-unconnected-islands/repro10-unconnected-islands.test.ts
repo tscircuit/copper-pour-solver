@@ -134,8 +134,24 @@ test("visualize the pocket enclosed by signal vias and a trace", async () => {
   await expect(render(solve())).toMatchSvgSnapshot(import.meta.path)
 })
 
-test.failing("remove floating copper while retaining the GND-connected island", () => {
+test("remove floating copper while retaining the GND-connected island", () => {
   const shapes = solve()
   expect(shapes).toHaveLength(1)
   expect(shapes[0]!.outer_ring.vertices.some((p) => p.x < -1.3)).toBe(true)
+})
+
+test("the small pocket is retained when it contains a same-net via", () => {
+  const input = structuredClone(problem)
+  input.pads.push({
+    shape: "circle",
+    padId: "pocket-ground-via",
+    layer: "top",
+    connectivityKey: "GND",
+    x: 0,
+    y: -0.3,
+    radius: 0.03,
+  })
+  expect(
+    new CopperPourPipelineSolver(input).getOutput().brep_shapes,
+  ).toHaveLength(2)
 })

@@ -12,6 +12,7 @@ const makeProblem = (
       layer: "top",
       bounds: { minX: -8, minY: -5, maxX: 8, maxY: 5 },
       connectivityKey: "net:GND",
+      removeUnconnectedIslands: false,
       padMargin,
       traceMargin: 0.1,
       cutout_margin: 0.1,
