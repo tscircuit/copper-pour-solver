@@ -4,6 +4,8 @@ export interface ConvertCircuitJsonToInputProblemOptions {
   /** Select the owning board in panel Circuit JSON; omission selects the first board. */
   pcb_board_id?: PcbBoard["pcb_board_id"]
   layer: LayerRef
+  /** Remove islands without same-net copper on this layer. Defaults to true. */
+  removeUnconnectedIslands?: boolean
   /** Use a 45-degree mesh; defaults to 0.25mm copper width and 1mm pitch. */
   crosshatch?: boolean
   /** Repeat spacing perpendicular to the strips, in mm. Defaults to 1. */

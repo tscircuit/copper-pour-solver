@@ -78,6 +78,7 @@ test("rotated_rect pads are cleared by copper pours", async () => {
     {
       layer: "top",
       net_name: "GND",
+      removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
       pad_margin: 0.4,
       trace_margin: 0.2,
     },

@@ -211,6 +211,15 @@ lower-priority region is cleared from higher-priority, different-net copper by
 the larger of the two regions' `pourMargin` values. Same-net regions and regions
 on different layers do not block each other.
 
+By default, islands without a physical connection to a same-net pad, via or
+trace on the pour layer are removed, regardless of area. Connections through
+touching same-net pour regions are included. Filtering runs after clipping,
+clearances, thermal reliefs and crosshatching; a net with no copper anchors
+produces no pour. The tiny-area geometry filter remains separate.
+Set `removeUnconnectedIslands: false` on a converter options object or manual
+`InputPourRegion` to retain floating copper, for example when inspecting fill
+geometry independently of connectivity.
+
 ## Output
 
 `getOutput()` returns:

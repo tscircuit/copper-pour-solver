@@ -86,6 +86,7 @@ for (const [index, mode] of (["quadratic", "linear"] as const).entries()) {
 const options = {
   layer: "top" as const,
   source_net_id: "gnd",
+  removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
   pad_margin: 0.8,
   trace_margin: 0.1,
 }

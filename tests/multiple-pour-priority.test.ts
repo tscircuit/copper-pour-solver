@@ -51,6 +51,7 @@ const makeRegion = ({
   layer,
   bounds,
   connectivityKey,
+  removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
   padMargin: 0.2,
   traceMargin: 0.2,
   pourMargin,

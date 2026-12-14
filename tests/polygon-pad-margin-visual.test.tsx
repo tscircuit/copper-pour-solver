@@ -56,6 +56,7 @@ test("rectangle and polygon signal pads both have 0.5 mm copper clearance", asyn
   const svg = runSolverAndRenderToSvg(circuit.getCircuitJson(), {
     layer: "top",
     net_name: "GND",
+    removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
     pad_margin: 0.5,
     trace_margin: 0.2,
     board_edge_margin: 0.2,

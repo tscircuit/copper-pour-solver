@@ -48,6 +48,7 @@ test("oval plated holes clear copper pour with rotation and pad margin", () => {
   const inputProblem = convertCircuitJsonToInputProblem(circuitJson, {
     layer: "top",
     source_net_id: "source_net_gnd",
+    removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
     pad_margin: 0.2,
     trace_margin: 0.2,
   })

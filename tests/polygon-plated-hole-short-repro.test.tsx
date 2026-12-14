@@ -73,6 +73,7 @@ test("polygon and rectangular plated holes receive ground pour clearance", async
   const inputProblem = convertCircuitJsonToInputProblem(circuitJson, {
     layer: "bottom",
     source_net_name: "GND",
+    removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
     pad_margin: clearance,
     trace_margin: clearance,
     board_edge_margin: 0.5,
@@ -112,6 +113,7 @@ test("polygon and rectangular plated holes receive ground pour clearance", async
   const svg = runSolverAndRenderToSvg(circuitJson, {
     layer: "bottom",
     net_name: "GND",
+    removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
     pad_margin: clearance,
     trace_margin: clearance,
     board_edge_margin: 0.5,
@@ -134,6 +136,7 @@ test("polygon and rectangular plated holes receive ground pour clearance", async
     const rotatedInput = convertCircuitJsonToInputProblem(circuitJson, {
       layer,
       source_net_name: "GND",
+      removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
       pad_margin: clearance,
       trace_margin: clearance,
     })
@@ -154,6 +157,7 @@ test("polygon and rectangular plated holes receive ground pour clearance", async
     const sameNetInput = convertCircuitJsonToInputProblem(circuitJson, {
       layer,
       source_net_name: "VCC",
+      removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
       pad_margin: clearance,
       trace_margin: clearance,
     })

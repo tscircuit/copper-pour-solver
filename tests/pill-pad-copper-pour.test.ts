@@ -89,6 +89,7 @@ const getInputProblem = () =>
   convertCircuitJsonToInputProblem(circuitJson, {
     layer: "top",
     subcircuit_connectivity_map_key: "net:GND",
+    removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
     pad_margin: 0.15,
     trace_margin: 0.15,
   })
