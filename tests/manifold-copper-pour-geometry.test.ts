@@ -16,7 +16,7 @@ const baseProblem = (pads: InputPad[]): InputProblem => ({
       layer: "top",
       bounds: { minX: 0, minY: 0, maxX: 10, maxY: 10 },
       connectivityKey: "net:GND",
-      removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+      removeUnconnectedIslands: false,
       padMargin: 0.2,
       traceMargin: 0.2,
     },

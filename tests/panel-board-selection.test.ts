@@ -12,7 +12,7 @@ test("panel pours use their selected PCB board boundary", async () => {
     pcb_board_id: board.pcb_board_id,
     layer: "top" as const,
     source_net_name: "GND",
-    removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+    removeUnconnectedIslands: false,
     pad_margin: 0.2,
     trace_margin: 0.2,
     board_edge_margin: 0.5,

@@ -43,7 +43,7 @@ test.each([
           {
             layer,
             source_net_name: "GND",
-            removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+            removeUnconnectedIslands: false,
             pad_margin: 0.8,
             trace_margin: 0.8,
             cutout_margin: clearance,
@@ -115,7 +115,7 @@ test("non-plated round and pill holes receive copper-pour clearance", async () =
     const input = convertCircuitJsonToInputProblem(circuitJson, {
       layer,
       source_net_name: "GND",
-      removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+      removeUnconnectedIslands: false,
       pad_margin: clearance,
       trace_margin: clearance,
       board_edge_margin: 0.5,
@@ -159,7 +159,7 @@ test("non-plated round and pill holes receive copper-pour clearance", async () =
     runSolverAndRenderToSvg(circuitJson, {
       layer: "top",
       net_name: "GND",
-      removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+      removeUnconnectedIslands: false,
       pad_margin: clearance,
       trace_margin: clearance,
       board_edge_margin: 0.5,

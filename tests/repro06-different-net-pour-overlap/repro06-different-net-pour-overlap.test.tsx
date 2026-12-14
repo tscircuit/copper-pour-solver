@@ -170,7 +170,7 @@ const solvePours = (circuitJson: AnyCircuitElement[]) => {
     {
       layer: "bottom",
       source_net_id: sourceNets[0]!.source_net_id,
-      removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+      removeUnconnectedIslands: false,
       pad_margin: 0.2,
       trace_margin: 0.2,
       pour_margin: 0.2,
@@ -179,7 +179,7 @@ const solvePours = (circuitJson: AnyCircuitElement[]) => {
     {
       layer: "bottom",
       source_net_id: sourceNets[1]!.source_net_id,
-      removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+      removeUnconnectedIslands: false,
       pad_margin: 0.2,
       trace_margin: 0.2,
       pour_margin: 0.2,
@@ -215,7 +215,7 @@ test("different-net copper pours on the same layer should not overlap", async ()
     {
       layer: "bottom",
       net_name: "GND",
-      removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+      removeUnconnectedIslands: false,
       pad_margin: 0.2,
       trace_margin: 0.2,
       pour_margin: 0.2,
@@ -224,7 +224,7 @@ test("different-net copper pours on the same layer should not overlap", async ()
     {
       layer: "bottom",
       net_name: "AISEN",
-      removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+      removeUnconnectedIslands: false,
       pad_margin: 0.2,
       trace_margin: 0.2,
       pour_margin: 0.2,

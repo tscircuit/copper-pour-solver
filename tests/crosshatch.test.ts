@@ -9,7 +9,7 @@ const region: InputPourRegion = {
   layer: "top",
   bounds: { minX: -5, minY: -4, maxX: 5, maxY: 4 },
   connectivityKey: "net:GND",
-  removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+  removeUnconnectedIslands: false,
   padMargin: 0.3,
   traceMargin: 0.2,
   board_edge_margin: 0.2,
@@ -364,7 +364,7 @@ test("converter forwards crosshatch independently for each region", () => {
       {
         layer: "top",
         source_net_id: "gnd",
-        removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+        removeUnconnectedIslands: false,
         pad_margin: 0.2,
         trace_margin: 0.2,
         crosshatch: true,
@@ -374,7 +374,7 @@ test("converter forwards crosshatch independently for each region", () => {
       {
         layer: "bottom",
         source_net_id: "gnd",
-        removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+        removeUnconnectedIslands: false,
         pad_margin: 0.2,
         trace_margin: 0.2,
       },

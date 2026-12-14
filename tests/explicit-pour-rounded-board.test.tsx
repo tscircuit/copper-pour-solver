@@ -51,7 +51,7 @@ test("explicit pour clears both rounded board corners", async () => {
       {
         layer,
         net_name: "GND",
-        removeUnconnectedIslands: false, // Test fill geometry independently of connectivity.
+        removeUnconnectedIslands: false,
         pad_margin: 0.2,
         trace_margin: 0.2,
         board_edge_margin: boardEdgeMargin,
