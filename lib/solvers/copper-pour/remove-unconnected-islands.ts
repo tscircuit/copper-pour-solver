@@ -1,11 +1,28 @@
+import Flatbush from "flatbush"
 import type { InputPad, InputPourRegion } from "lib/types"
+import { composeCrossSections } from "./manifold-geometry-adapter"
 import {
-  composeCrossSections,
-  crossSectionFromPolygons,
-  intersectCrossSections,
-} from "./manifold-geometry-adapter"
-import type { CrossSection } from "./manifold-runtime"
+  type CrossSection,
+  getCrossSection,
+  runManifoldOperation,
+} from "./manifold-runtime"
+import { toScaledManifoldPolygons } from "./polygon-ring"
 import { processObstaclesForPour } from "./process-obstacles"
+
+// The pour island is one component. Sharing an edge merges it into at least
+// one anchor component; touching at only a corner leaves the count unchanged.
+const sharesCopperEdge = (island: CrossSection, anchor: CrossSection) => {
+  const anchorIslands = anchor.decompose()
+  const joined = island.add(anchor)
+  const joinedIslands = joined.decompose()
+  try {
+    return joinedIslands.length <= anchorIslands.length
+  } finally {
+    for (const part of anchorIslands) part.delete()
+    for (const part of joinedIslands) part.delete()
+    joined.delete()
+  }
+}
 
 /** Retain copper connected to a pad/via/trace on its net and layer. */
 export const removeUnconnectedIslands = (
@@ -37,39 +54,85 @@ export const removeUnconnectedIslands = (
       undefined,
       { padMargin: 0, traceMargin: 0 },
     )
-    const anchors = crossSectionFromPolygons(polygonsToSubtract)
-    // Union before decomposing so adjacent/overlapping same-net regions and
-    // physical traces can carry a connection through multiple pour islands.
-    const combined = composeCrossSections([
-      anchors,
-      ...indices.map((i) => sections[i]!),
-    ])
-    const islands = combined.decompose()
-    const connected: CrossSection[] = []
-    try {
-      for (const island of islands) {
-        const contact = intersectCrossSections(island, anchors)
-        try {
-          if (!contact.isEmpty()) connected.push(island)
-        } finally {
-          contact.delete()
-        }
+    const anchorPolygons = toScaledManifoldPolygons(polygonsToSubtract)
+    if (anchorPolygons.length === 0) {
+      for (const i of indices) {
+        if (regions[i]!.removeUnconnectedIslands !== false)
+          result[i] = getCrossSection().square([0, 0])
       }
-      const retained = composeCrossSections(connected)
+      continue
+    }
+    runManifoldOperation("removeUnconnectedIslands", anchorPolygons, () => {
+      // Only neighboring pours need unioning. Every physical pad/trace is
+      // already an anchor for each island it touches, including outside bridges.
+      const combined =
+        indices.length === 1
+          ? sections[indices[0]!]!
+          : composeCrossSections(indices.map((i) => sections[i]!))
+      const islands = combined.decompose()
+      const anchorSections: CrossSection[] = []
       try {
-        for (const i of indices) {
-          // Opted-out pours still conduct to neighboring same-net pours.
-          if (regions[i]!.removeUnconnectedIslands !== false)
-            result[i] = intersectCrossSections(sections[i]!, retained)
+        // Bounds and polygons both use scaled board-world coordinates. Index the
+        // individual physical shapes, not the bounds of the entire net's copper.
+        const anchorIndex = new Flatbush(anchorPolygons.length)
+        for (const polygon of anchorPolygons) {
+          let minX = Infinity
+          let minY = Infinity
+          let maxX = -Infinity
+          let maxY = -Infinity
+          for (const [x, y] of polygon) {
+            minX = Math.min(minX, x)
+            minY = Math.min(minY, y)
+            maxX = Math.max(maxX, x)
+            maxY = Math.max(maxY, y)
+          }
+          anchorIndex.add(minX, minY, maxX, maxY)
+        }
+        anchorIndex.finish()
+        const connected: CrossSection[] = []
+        const disconnected: CrossSection[] = []
+        for (const island of islands) {
+          const { min, max } = island.bounds()
+          const hasAnchor = anchorIndex.search(...min, ...max).some((i) => {
+            anchorSections[i] ??= getCrossSection().ofPolygons(
+              [anchorPolygons[i]!],
+              "Positive",
+            )
+            const contact = island.intersect(anchorSections[i]!)
+            try {
+              return (
+                !contact.isEmpty() ||
+                sharesCopperEdge(island, anchorSections[i]!)
+              )
+            } finally {
+              contact.delete()
+            }
+          })
+          if (hasAnchor) connected.push(island)
+          else disconnected.push(island)
+        }
+        if (disconnected.length === 0) return
+        if (indices.length === 1) {
+          result[indices[0]!] = composeCrossSections(connected)
+          return
+        }
+
+        const discarded = composeCrossSections(disconnected)
+        try {
+          for (const i of indices) {
+            // Opted-out pours still conduct to neighboring same-net pours.
+            if (regions[i]!.removeUnconnectedIslands !== false)
+              result[i] = sections[i]!.subtract(discarded)
+          }
+        } finally {
+          discarded.delete()
         }
       } finally {
-        retained.delete()
+        for (const anchor of anchorSections) anchor?.delete()
+        for (const island of islands) island.delete()
+        if (indices.length > 1) combined.delete()
       }
-    } finally {
-      for (const island of islands) island.delete()
-      combined.delete()
-      anchors.delete()
-    }
+    })
   }
   return result
 }

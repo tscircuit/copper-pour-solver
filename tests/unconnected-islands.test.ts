@@ -54,7 +54,7 @@ test("separate anchored islands are both retained", () => {
   ).toHaveLength(2)
 })
 
-test("no anchors, other layers, other nets and copper outside the pour do not rescue islands", () => {
+test("anchors must physically contact copper on the same net and layer", () => {
   expect(solve([])).toHaveLength(0)
   expect(solve([{ ...anchor, layer: "bottom" }])).toHaveLength(0)
   expect(solve([{ ...anchor, connectivityKey: "VCC" }])).toHaveLength(0)
@@ -65,6 +65,25 @@ test("no anchors, other layers, other nets and copper outside the pour do not re
     solve([
       anchor,
       { ...anchor, padId: "obstacle", radius: 0.5, connectivityKey: "VCC" },
+    ]),
+  ).toHaveLength(0)
+  // A shared edge conducts; a single touching corner does not form an island.
+  expect(
+    solve([
+      {
+        ...anchor,
+        shape: "rect",
+        bounds: { minX: -4, minY: -0.1, maxX: -3, maxY: 0.1 },
+      },
+    ]),
+  ).toHaveLength(1)
+  expect(
+    solve([
+      {
+        ...anchor,
+        shape: "rect",
+        bounds: { minX: -4, minY: -3, maxX: -3, maxY: -2 },
+      },
     ]),
   ).toHaveLength(0)
 })
