@@ -42,7 +42,6 @@ test("a square non-plated hole becomes a pad the pour keeps clear of", () => {
   const pad = inputProblem.pads.find(
     (p: any) => p.padId === "pcb_hole_0",
   ) as any
-  expect(pad).toBeDefined()
   expect(pad.shape).toBe("rect")
   expect(pad.bounds).toEqual({ minX: 0.5, minY: -0.5, maxX: 3.5, maxY: 2.5 })
 })
