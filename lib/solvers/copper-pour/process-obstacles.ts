@@ -247,10 +247,11 @@ export const processObstaclesForPour = (
     }
 
     if (isTracePad(pad)) {
+      const margin = getMargin(traceMargin)
       // Add circles for each vertex
       for (const segment of pad.segments) {
         polygonsToSubtract.push(
-          circleToPolygon(segment, pad.width / 2 + traceMargin),
+          circleToPolygon(segment, pad.width / 2 + margin),
         )
       }
 
@@ -261,11 +262,7 @@ export const processObstaclesForPour = (
 
         if (!p1 || !p2) continue
 
-        const segmentPolygon = segmentToPolygon(
-          p1,
-          p2,
-          pad.width + traceMargin * 2,
-        )
+        const segmentPolygon = segmentToPolygon(p1, p2, pad.width + margin * 2)
         if (segmentPolygon.length > 0) {
           polygonsToSubtract.push(segmentPolygon)
         }

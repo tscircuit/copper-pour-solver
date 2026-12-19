@@ -24,6 +24,58 @@ import { buildSubcircuitConnectivityLookup } from "./buildSubcircuitConnectivity
 import type { ConvertCircuitJsonToInputProblemOptions } from "./ConvertCircuitJsonToInputProblemOptions"
 import { resolvePourConnectivityKey } from "./resolvePourConnectivityKey"
 
+const splitPathIntoDashedSlots = (
+  route: Point[],
+  slotLength: number,
+  spaceBetweenSlots: number,
+): Point[][] => {
+  const dashes: Point[][] = []
+  let currentDash: Point[] = []
+  let inSlot = true
+  let remaining = slotLength
+
+  for (let i = 0; i < route.length - 1; i++) {
+    let start = route[i]!
+    const end = route[i + 1]!
+    let segLen = Math.hypot(end.x - start.x, end.y - start.y)
+    if (segLen <= 1e-9) continue
+
+    while (segLen > 1e-9) {
+      if (inSlot && currentDash.length === 0) {
+        currentDash.push({ x: start.x, y: start.y })
+      }
+      if (segLen >= remaining - 1e-9) {
+        const t = Math.min(1, remaining / segLen)
+        const splitPt = {
+          x: start.x + (end.x - start.x) * t,
+          y: start.y + (end.y - start.y) * t,
+        }
+        if (inSlot) {
+          currentDash.push(splitPt)
+          if (currentDash.length >= 2) dashes.push(currentDash)
+          currentDash = []
+        }
+        start = splitPt
+        segLen = Math.hypot(end.x - start.x, end.y - start.y)
+        inSlot = !inSlot
+        remaining = inSlot ? slotLength : spaceBetweenSlots
+      } else {
+        if (inSlot) {
+          currentDash.push({ x: end.x, y: end.y })
+        }
+        remaining -= segLen
+        segLen = 0
+      }
+    }
+  }
+
+  if (inSlot && currentDash.length >= 2) {
+    dashes.push(currentDash)
+  }
+
+  return dashes
+}
+
 export const convertCircuitJsonToInputProblem = (
   circuitJson: AnyCircuitElement[],
   optionsOrOptions:
@@ -383,6 +435,44 @@ export const convertCircuitJsonToInputProblem = (
           connectivityKey: `cutout:${cutout.pcb_cutout_id}`,
           points: cutout.points,
         } as InputPolygonPad)
+      } else if (cutout.shape === "path") {
+        if (
+          !Array.isArray(cutout.route) ||
+          cutout.route.length < 2 ||
+          !Number.isFinite(cutout.slot_width) ||
+          cutout.slot_width <= 0
+        ) {
+          continue
+        }
+        const hasDashedPattern =
+          typeof cutout.slot_length === "number" &&
+          Number.isFinite(cutout.slot_length) &&
+          cutout.slot_length > 0 &&
+          typeof cutout.space_between_slots === "number" &&
+          Number.isFinite(cutout.space_between_slots) &&
+          cutout.space_between_slots > 0
+
+        const slotPolylines = hasDashedPattern
+          ? splitPathIntoDashedSlots(
+              cutout.route,
+              cutout.slot_length!,
+              cutout.space_between_slots!,
+            )
+          : [cutout.route]
+
+        for (const [dashIndex, segments] of slotPolylines.entries()) {
+          if (segments.length < 2) continue
+          pads.push({
+            shape: "trace",
+            padId: hasDashedPattern
+              ? `${cutout.pcb_cutout_id}-slot-${dashIndex}`
+              : cutout.pcb_cutout_id,
+            layer: options.layer, // through-all
+            connectivityKey: `cutout:${cutout.pcb_cutout_id}`,
+            segments,
+            width: cutout.slot_width,
+          } as InputTracePad)
+        }
       }
     } else if (elm.type === "pcb_keepout") {
       const keepout = elm as PCBKeepout
