@@ -199,3 +199,25 @@ export const crossSectionToCopperPourIslands = (
 
   return islands
 }
+
+// A circular opening removes fingers and point contacts before decomposing
+// islands. Intersect with the original to preserve every obstacle clearance
+// even when the polygonal approximation rounds a corner outward.
+export function openCopper({
+  section,
+  minFeatureWidth,
+}: {
+  section: CrossSection
+  minFeatureWidth?: number
+}): CrossSection {
+  if (minFeatureWidth === undefined || minFeatureWidth === 0) return section
+  if (!Number.isFinite(minFeatureWidth) || minFeatureWidth < 0)
+    throw Error("Expected a finite, nonnegative copper feature width")
+  if (section.isEmpty()) return section
+  const radius = (minFeatureWidth * MANIFOLD_GEOMETRY_SCALE) / 2
+  return runManifoldOperation("openCopper", section.toPolygons(), () => {
+    const inset = section.offset(-radius, "Round", 2, 32)
+    if (inset.isEmpty()) return inset
+    return inset.offset(radius, "Round", 2, 32).intersect(section)
+  })
+}

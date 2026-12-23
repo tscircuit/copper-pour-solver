@@ -8,6 +8,7 @@ import {
   crossSectionToCopperPourIslands,
   intersectCrossSections,
   offsetCrossSection,
+  openCopper,
   removeTinyIslands,
   subtractBlockersFromPour,
   subtractCrossSectionBlockers,
@@ -104,7 +105,13 @@ export class CopperPourPipelineSolver extends BasePipelineSolver<InputProblem> {
         : pourWithoutComponentObstacles
 
       const solidPour = removeTinyIslands(
-        subtractCrossSectionBlockers(clippedPour, higherPriorityPourBlockers),
+        openCopper({
+          section: subtractCrossSectionBlockers(
+            clippedPour,
+            higherPriorityPourBlockers,
+          ),
+          minFeatureWidth: region.minFeatureWidth,
+        }),
       )
       const finalPour = region.crosshatch
         ? applyCrosshatch({
