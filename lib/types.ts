@@ -27,6 +27,8 @@ export interface InputPourRegion {
   traceMargin: number
   /** Clearance from higher-priority, different-net pour regions. */
   pourMargin?: number
+  /** Opening diameter in mm for trimming narrow fingers on solid pours. */
+  minFeatureWidth?: number
   board_edge_margin?: number
   cutout_margin?: number
   /** Enables thermal reliefs for same-net plated holes and SMT pads. */
