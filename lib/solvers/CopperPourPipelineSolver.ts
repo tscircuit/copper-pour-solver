@@ -21,13 +21,21 @@ import { processObstaclesForPour } from "./copper-pour/process-obstacles"
 
 // Keep a grid unit for rounding at the clipping boundary. A mitered
 // corner can extend farther than the requested normal offset.
-function canOverlap(a: Bounds, b: Bounds, offset = 0): boolean {
+function canOverlap({
+  pour,
+  blocker,
+  offset = 0,
+}: {
+  pour: Bounds
+  blocker: Bounds
+  offset?: number
+}): boolean {
   const margin = OFFSET_MITER_LIMIT * offset + 1 / MANIFOLD_GEOMETRY_SCALE
   return (
-    a.minX <= b.maxX + margin &&
-    a.maxX >= b.minX - margin &&
-    a.minY <= b.maxY + margin &&
-    a.maxY >= b.minY - margin
+    pour.minX <= blocker.maxX + margin &&
+    pour.maxX >= blocker.minX - margin &&
+    pour.minY <= blocker.maxY + margin &&
+    pour.maxY >= blocker.minY - margin
   )
 }
 
@@ -98,11 +106,11 @@ export class CopperPourPipelineSolver extends BasePipelineSolver<InputProblem> {
           (solvedRegion) =>
             solvedRegion.layer === region.layer &&
             solvedRegion.connectivityKey !== region.connectivityKey &&
-            canOverlap(
-              bounds,
-              solvedRegion.bounds,
-              Math.max(pourMargin, solvedRegion.pourMargin),
-            ),
+            canOverlap({
+              pour: bounds,
+              blocker: solvedRegion.bounds,
+              offset: Math.max(pourMargin, solvedRegion.pourMargin),
+            }),
         )
         .map((solvedRegion) =>
           offsetCrossSection(
@@ -115,7 +123,7 @@ export class CopperPourPipelineSolver extends BasePipelineSolver<InputProblem> {
         boardPolygon,
         polygonsToSubtract.filter((poly) => {
           const box = getBoundsFromPoints(poly)
-          return !box || canOverlap(bounds, box)
+          return !box || canOverlap({ pour: bounds, blocker: box })
         }),
       )
       const boardOutline = region.boardOutline ?? region.boardEdgeOutline
