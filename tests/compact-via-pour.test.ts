@@ -57,7 +57,7 @@ const circuitJson: AnyCircuitElement[] = [
 ]
 
 for (const layer of ["top", "bottom"] as const) {
-  test(`ground pour overlaps the ${layer} wire at a via`, async () => {
+  test(`ground pour avoids the ${layer} wire at a via`, async () => {
     const input = convertCircuitJsonToInputProblem(circuitJson, {
       layer,
       source_net_id: "GND",
@@ -117,7 +117,6 @@ for (const layer of ["top", "bottom"] as const) {
       `compact-via-pour-${layer}`,
     )
 
-    // Reproduce the short until the converter preserves the via endpoint.
-    expect(overlap).toBeCloseTo(1.365349, 6)
+    expect(overlap).toBe(0)
   })
 }
