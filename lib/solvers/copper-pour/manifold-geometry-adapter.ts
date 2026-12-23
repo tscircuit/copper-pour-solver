@@ -13,6 +13,7 @@ import {
   type PolygonRing,
 } from "./polygon-ring"
 
+export const OFFSET_MITER_LIMIT = 2
 export const DEFAULT_MIN_ISLAND_AREA = 1e-8
 
 export type CopperPourIsland = {
@@ -89,7 +90,7 @@ export const offsetPolygon = (
   const offset = runManifoldOperation(
     "offsetPolygon.offset",
     scaledPolygons,
-    () => section.offset(scaledMargin, joinType, 2, 32),
+    () => section.offset(scaledMargin, joinType, OFFSET_MITER_LIMIT, 32),
   )
   return fromScaledManifoldPolygons(offset.toPolygons())
 }
@@ -104,7 +105,7 @@ export const offsetCrossSection = (
   const scaledMargin = margin * MANIFOLD_GEOMETRY_SCALE
   const polygons = section.toPolygons()
   return runManifoldOperation("offsetCrossSection", polygons, () =>
-    section.offset(scaledMargin, joinType, 2, 32),
+    section.offset(scaledMargin, joinType, OFFSET_MITER_LIMIT, 32),
   )
 }
 
