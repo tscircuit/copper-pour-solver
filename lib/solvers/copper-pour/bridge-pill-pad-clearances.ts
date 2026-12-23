@@ -1,6 +1,11 @@
 import type { InputPillPad } from "lib/types"
 import { getPillAxisRotation, rotatedBoxToPolygon } from "./polygon-primitives"
-import { MANIFOLD_GEOMETRY_SCALE, type PolygonRing } from "./polygon-ring"
+import type { PolygonRing } from "./polygon-ring"
+
+type FootprintAxisKey = string
+
+const AXIS_BUCKET_SCALE = 1_000
+const ROW_GEOMETRY_TOLERANCE_MM = 5e-4
 
 export const bridgePillPadClearances = (
   pads: InputPillPad[],
@@ -8,14 +13,18 @@ export const bridgePillPadClearances = (
   margin: number,
 ): PolygonRing[] => {
   const rowsByFootprintAndAxis = new Map<
-    string,
+    FootprintAxisKey,
     { axis: number; pads: InputPillPad[] }
   >()
   for (const pad of pads) {
     if (!pad.isSmtPad || !pad.pcbComponentId) continue
     const rotation = getPillAxisRotation(pad.width, pad.height, pad.ccwRotation)
-    const axis = ((rotation % 180) + 180) % 180
-    const key = `${axis}:${pad.pcbComponentId}`
+    const wrappedRotation = ((rotation % 180) + 180) % 180
+    const axisBucket =
+      Math.round(wrappedRotation * AXIS_BUCKET_SCALE) %
+      (180 * AXIS_BUCKET_SCALE)
+    const axis = axisBucket === 0 ? 0 : wrappedRotation
+    const key: FootprintAxisKey = `${axisBucket}:${pad.pcbComponentId}`
     const group = rowsByFootprintAndAxis.get(key) ?? { axis, pads: [] }
     group.pads.push(pad)
     rowsByFootprintAndAxis.set(key, group)
@@ -45,32 +54,36 @@ export const bridgePillPadClearances = (
       }
 
       const clearanceDiameter = 2 * (pad.radius + margin)
+      const currentBridgeHalfSpan = length / 2 + margin
       for (let next = index + 1; next < orderedPads.length; next++) {
         const candidate = orderedPads[next]!
         const pitch = candidate.across - current.across
         if (pitch >= clearanceDiameter) break
-        if (
-          Math.abs(candidate.along - current.along) >
-          1 / MANIFOLD_GEOMETRY_SCALE
-        ) {
+        const neighbor = candidate.pad
+        const neighborLength = Math.max(neighbor.width, neighbor.height)
+        const alongDelta = Math.abs(candidate.along - current.along)
+        const neighborHalfSpan =
+          neighborLength / 2 +
+          (neighbor.connectivityKey === pourConnectivityKey ? 0 : margin)
+        if (alongDelta >= currentBridgeHalfSpan + neighborHalfSpan) {
           continue
         }
 
-        // Only bridge consecutive pads in a row. A same-net pad must stop
-        // the search even though it has no clearance of its own.
-        const neighbor = candidate.pad
+        // Any pad overlapping the row's along-corridor interrupts adjacent
+        // bridging, even when shifted or extended inward toward a center pad.
         if (
+          alongDelta <= ROW_GEOMETRY_TOLERANCE_MM &&
           neighbor.connectivityKey !== pourConnectivityKey &&
-          neighbor.radius === pad.radius &&
-          Math.max(neighbor.width, neighbor.height) === length &&
-          pitch > 2 * pad.radius
+          Math.abs(neighbor.radius - pad.radius) <= ROW_GEOMETRY_TOLERANCE_MM &&
+          Math.abs(neighborLength - length) <= ROW_GEOMETRY_TOLERANCE_MM &&
+          pitch > 2 * Math.max(pad.radius, neighbor.radius)
         ) {
           // Together with the two capsules, this rectangle forms their convex
           // hull. The added area removes the teeth at the overlapping end caps.
           bridges.push(
             rotatedBoxToPolygon(
               { x: (pad.x + neighbor.x) / 2, y: (pad.y + neighbor.y) / 2 },
-              length + 2 * margin,
+              Math.min(length, neighborLength) + 2 * margin,
               pitch,
               axis,
             ),
