@@ -78,6 +78,23 @@ export const convertCircuitJsonToInputProblem = (
     )
   }
 
+  let componentRotationById: Map<string, number> | undefined
+  const getComponentRotation = (pcbComponentId: string | undefined) => {
+    if (!pcbComponentId) return undefined
+    if (!componentRotationById) {
+      componentRotationById = new Map()
+      for (const element of circuitJson) {
+        if (
+          element.type === "pcb_component" &&
+          typeof element.rotation === "number"
+        ) {
+          componentRotationById.set(element.pcb_component_id, element.rotation)
+        }
+      }
+    }
+    return componentRotationById.get(pcbComponentId)
+  }
+
   const globalConnectivityMap =
     getFullConnectivityMapFromCircuitJson(circuitJson)
   const subcircuitConnectivityMap = buildSubcircuitConnectivityLookup(
@@ -181,8 +198,11 @@ export const convertCircuitJsonToInputProblem = (
       }
 
       if (platedHole.shape === "hole_with_polygon_pad") {
-        const ccwRotationRadians =
-          ((platedHole.ccw_rotation ?? 0) * Math.PI) / 180
+        const ccwRotationDegrees =
+          platedHole.ccw_rotation ??
+          getComponentRotation(platedHole.pcb_component_id) ??
+          0
+        const ccwRotationRadians = (ccwRotationDegrees * Math.PI) / 180
         const cosRotation = Math.cos(ccwRotationRadians)
         const sinRotation = Math.sin(ccwRotationRadians)
         pads.push({
