@@ -17,6 +17,7 @@ test("compare default, larger-pitch and wider-copper crosshatch geometry", async
           layer: "top",
           bounds: { minX: -5, maxX: 5, minY: -4, maxY: 4 },
           connectivityKey: "net:GND",
+          removeUnconnectedIslands: false,
           padMargin: 0.2,
           traceMargin: 0.2,
           board_edge_margin: 0.2,

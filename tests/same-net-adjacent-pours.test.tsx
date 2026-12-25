@@ -80,6 +80,7 @@ test("adjacent same-net pours have no clearance at their shared edge", async () 
   const pourOptions = [leftPourOutline, rightPourOutline].map((outline) => ({
     layer: "top" as const,
     source_net_id: sourceNet.source_net_id,
+    removeUnconnectedIslands: false,
     pad_margin: 0.2,
     trace_margin: 0.2,
     pour_margin: 0.2,
@@ -120,6 +121,7 @@ test("adjacent same-net pours have no clearance at their shared edge", async () 
     {
       layer: "top",
       net_name: "GND",
+      removeUnconnectedIslands: false,
       pad_margin: 0.2,
       trace_margin: 0.2,
       pour_margin: 0.2,
@@ -130,6 +132,7 @@ test("adjacent same-net pours have no clearance at their shared edge", async () 
     {
       layer: "top",
       net_name: "GND",
+      removeUnconnectedIslands: false,
       pad_margin: 0.2,
       trace_margin: 0.2,
       pour_margin: 0.2,

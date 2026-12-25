@@ -57,6 +57,7 @@ test("rotated rectangular cutout clearance follows the opening", async () => {
     const input = convertCircuitJsonToInputProblem(circuitJson, {
       layer,
       source_net_name: "GND",
+      removeUnconnectedIslands: false,
       pad_margin: 0.7,
       trace_margin: 0.7,
       cutout_margin: cutoutMargin,
@@ -91,6 +92,7 @@ test("rotated rectangular cutout clearance follows the opening", async () => {
     runSolverAndRenderToSvg(circuitJson, {
       layer: "top",
       net_name: "GND",
+      removeUnconnectedIslands: false,
       pad_margin: cutoutMargin,
       trace_margin: cutoutMargin,
       cutout_margin: cutoutMargin,

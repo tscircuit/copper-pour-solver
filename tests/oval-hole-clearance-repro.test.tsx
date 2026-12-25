@@ -63,6 +63,7 @@ test("non-plated oval hole receives copper-pour clearance", async () => {
     const input = convertCircuitJsonToInputProblem(circuitJson, {
       layer,
       source_net_name: "GND",
+      removeUnconnectedIslands: false,
       pad_margin: clearance,
       trace_margin: clearance,
       board_edge_margin: 0.5,
@@ -93,6 +94,7 @@ test("non-plated oval hole receives copper-pour clearance", async () => {
     runSolverAndRenderToSvg(circuitJson, {
       layer: "top",
       net_name: "GND",
+      removeUnconnectedIslands: false,
       pad_margin: clearance,
       trace_margin: clearance,
       board_edge_margin: 0.5,
@@ -135,6 +137,7 @@ for (const [width, height] of [
           {
             layer,
             subcircuit_connectivity_map_key: "net_gnd",
+            removeUnconnectedIslands: false,
             pad_margin: 0.5,
             trace_margin: 0.5,
             cutout_margin: clearance,

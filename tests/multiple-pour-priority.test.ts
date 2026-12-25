@@ -51,6 +51,7 @@ const makeRegion = ({
   layer,
   bounds,
   connectivityKey,
+  removeUnconnectedIslands: false,
   padMargin: 0.2,
   traceMargin: 0.2,
   pourMargin,

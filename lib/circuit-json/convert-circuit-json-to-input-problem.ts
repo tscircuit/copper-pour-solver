@@ -571,6 +571,7 @@ export const convertCircuitJsonToInputProblem = (
       boardOutline,
       outline,
       connectivityKey: pourConnectivityKey,
+      removeUnconnectedIslands: options.removeUnconnectedIslands,
       crosshatch: options.crosshatch,
       crosshatchPitch: options.crosshatchPitch,
       crosshatchWidth: options.crosshatchWidth,

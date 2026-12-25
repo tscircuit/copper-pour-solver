@@ -60,6 +60,7 @@ test("non-plated round and rectangular holes receive copper-pour clearance", asy
     const input = convertCircuitJsonToInputProblem(circuitJson, {
       layer,
       source_net_name: "GND",
+      removeUnconnectedIslands: false,
       pad_margin: clearance,
       trace_margin: clearance,
       board_edge_margin: 0.5,
@@ -106,6 +107,7 @@ test("non-plated round and rectangular holes receive copper-pour clearance", asy
     runSolverAndRenderToSvg(circuitJson, {
       layer: "top",
       net_name: "GND",
+      removeUnconnectedIslands: false,
       pad_margin: clearance,
       trace_margin: clearance,
       board_edge_margin: 0.5,

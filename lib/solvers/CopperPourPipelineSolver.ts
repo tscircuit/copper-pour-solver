@@ -18,6 +18,7 @@ import {
 import { isManifoldGeometryInitialized } from "./copper-pour/manifold-runtime"
 import { MANIFOLD_GEOMETRY_SCALE } from "./copper-pour/polygon-ring"
 import { processObstaclesForPour } from "./copper-pour/process-obstacles"
+import { removeUnconnectedIslands } from "./copper-pour/remove-unconnected-islands"
 
 // Keep a grid unit for rounding at the clipping boundary. A mitered
 // corner can extend farther than the requested normal offset.
@@ -66,6 +67,7 @@ export class CopperPourPipelineSolver extends BasePipelineSolver<InputProblem> {
       pourMargin: number
       section: ReturnType<typeof subtractBlockersFromPour>
     }> = []
+    const finalSections: ReturnType<typeof subtractBlockersFromPour>[] = []
 
     // Later regions have higher priority, matching declaration/draw order.
     for (
@@ -158,9 +160,7 @@ export class CopperPourPipelineSolver extends BasePipelineSolver<InputProblem> {
             higherPriorityPourBlockers,
           })
         : solidPour
-      const pourIslands = crossSectionToCopperPourIslands(finalPour)
-
-      brep_shapes_by_region[regionIndex] = generateBRep(pourIslands)
+      finalSections[regionIndex] = finalPour
       solvedRegions.push({
         bounds,
         layer: region.layer,
@@ -170,6 +170,23 @@ export class CopperPourPipelineSolver extends BasePipelineSolver<InputProblem> {
         section: solidPour,
       })
     }
+
+    const connectedSections = removeUnconnectedIslands(
+      finalSections,
+      this.input.regionsForPour,
+      this.input.pads,
+    )
+    for (const [i, section] of connectedSections.entries()) {
+      brep_shapes_by_region[i] = generateBRep(
+        crossSectionToCopperPourIslands(section),
+      )
+    }
+    for (const section of new Set([
+      ...finalSections,
+      ...connectedSections,
+      ...solvedRegions.map((region) => region.section),
+    ]))
+      section.delete()
 
     return {
       brep_shapes: brep_shapes_by_region.flat(),

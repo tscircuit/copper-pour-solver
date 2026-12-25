@@ -59,6 +59,7 @@ for (const layer of ["top", "bottom"] as const) {
       const input = convertCircuitJsonToInputProblem(circuitJson, {
         layer,
         source_net_id: "gnd",
+        removeUnconnectedIslands: false,
         pad_margin: 0.5,
         trace_margin: 0.2,
       })
