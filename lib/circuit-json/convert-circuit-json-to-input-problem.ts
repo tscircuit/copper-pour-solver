@@ -92,6 +92,25 @@ export const convertCircuitJsonToInputProblem = (
   )
   const { getSubcircuitConnectivityKeyForId } = subcircuitConnectivityMap
 
+  // Vias and plated holes can list just the ends of their barrel. Copper
+  // crosses every layer between those ends, regardless of their order.
+  const stack = [
+    "top",
+    ...Array.from(
+      { length: pcb_board.num_layers - 2 },
+      (_, i) => `inner${i + 1}`,
+    ),
+    "bottom",
+  ]
+  const pourIndex = stack.indexOf(options.layer)
+  const above = new Set(stack.slice(0, pourIndex))
+  const below = new Set(stack.slice(pourIndex + 1))
+  const spansPourLayer = (layers: readonly string[]) =>
+    layers.includes(options.layer) ||
+    (pourIndex > 0 &&
+      layers.some((layer) => above.has(layer)) &&
+      layers.some((layer) => below.has(layer)))
+
   const pads: InputPad[] = []
 
   for (const elm of circuitJson) {
@@ -171,7 +190,7 @@ export const convertCircuitJsonToInputProblem = (
       }
     } else if (elm.type === "pcb_plated_hole") {
       const platedHole = elm as PcbPlatedHole
-      if (!platedHole.layers.includes(options.layer)) continue
+      if (!spansPourLayer(platedHole.layers)) continue
 
       let connectivityKey = getSubcircuitConnectivityKeyForId(
         platedHole.pcb_plated_hole_id,
@@ -414,7 +433,7 @@ export const convertCircuitJsonToInputProblem = (
       }
     } else if (elm.type === "pcb_via") {
       const via = elm as PcbVia
-      if (!via.layers.includes(options.layer)) continue
+      if (!spansPourLayer(via.layers)) continue
 
       const connectivityKey: string =
         getSubcircuitConnectivityKeyForId(via.pcb_via_id) ??
